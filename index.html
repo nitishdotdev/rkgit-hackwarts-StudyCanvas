@@ -43,6 +43,9 @@
       "url": "https://www.studycanvas.me/",
       "name": "StudyCanvas",
       "description": "StudyCanvas is a digital notebook for students. Draw handwritten-style notes with a pen and highlighter, keep them on your device, and export them as PDF.",
+      "creator": {
+        "@id": "https://www.studycanvas.me/#team"
+      },
       "inLanguage": "en"
     },
     {
@@ -57,18 +60,25 @@
       "about": {
         "@id": "https://www.studycanvas.me/#app"
       },
+      "hasPart": {
+        "@id": "https://www.studycanvas.me/#faq"
+      },
       "inLanguage": "en",
       "dateModified": "2026-11-28"
     },
     {
-      "@type": "SoftwareApplication",
+      "@type": "WebApplication",
       "@id": "https://www.studycanvas.me/#app",
       "name": "StudyCanvas",
       "url": "https://www.studycanvas.me/",
       "applicationCategory": "EducationalApplication",
-      "operatingSystem": "Any modern web browser",
+      "operatingSystem": "Any operating system with a supported web browser",
       "browserRequirements": "Requires a modern web browser with JavaScript and IndexedDB support.",
       "description": "StudyCanvas is a digital notebook for students. Draw handwritten-style notes with a pen and highlighter, keep them on your device, and export them as PDF.",
+      "image": "https://www.studycanvas.me/og-image.png",
+      "creator": {
+        "@id": "https://www.studycanvas.me/#team"
+      },
       "featureList": [
         "Pen, translucent highlighter, eraser and shape tools",
         "Text tool on every board",
@@ -81,8 +91,16 @@
       ]
     },
     {
+      "@type": "Organization",
+      "@id": "https://www.studycanvas.me/#team",
+      "name": "Team Spark Coders"
+    },
+    {
       "@type": "FAQPage",
       "@id": "https://www.studycanvas.me/#faq",
+      "url": "https://www.studycanvas.me/#faq",
+      "name": "Frequently asked questions",
+      "inLanguage": "en",
       "mainEntity": [
         {
           "@type": "Question",
