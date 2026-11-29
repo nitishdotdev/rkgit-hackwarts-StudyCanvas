@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
-  <title>StudyCanvas Board</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>StudyCanvas board</title>
+  <meta name="description" content="A StudyCanvas board for drawing, highlighting and handwritten-style notes on this device."/>
+  <meta name="robots" content="noindex, nofollow"/>
+  <meta name="theme-color" content="#0ea5e9"/>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+  <link rel="icon" href="favicon.ico" sizes="any"/>
+  <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+  <link rel="manifest" href="site.webmanifest"/>
   <link rel="stylesheet" href="canvas-styles.css"/>
 </head>
 <body class="board-light">
@@ -13,64 +20,53 @@
 ════════════════════════════════ -->
 <header class="zb-topbar">
   <div class="zb-topbar__left">
-    <button class="zb-tb-btn" id="btn-back" title="Back to Notes" aria-label="Back to Notes">
+    <button class="zb-tb-btn" id="btn-back" type="button" title="Back to My Notes" aria-label="Back to My Notes">
       <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
     </button>
     <div class="zb-note-info">
-      <input class="zb-title" id="board-title" value="Loading…" spellcheck="false" aria-label="Board title"/>
-      <span class="zb-subject-pill" id="subject-pill"></span>
-    </div>
-  </div>
-
-  <div class="zb-topbar__centre">
-    <div class="zb-save-status" id="save-status">
-      <span class="zb-save-dot" id="save-dot"></span>
-      <span id="save-text">Saved locally</span>
+      <input class="zb-title" id="board-title" type="text" value="Loading…" maxlength="60" spellcheck="false" aria-label="Board title"/>
+      <div class="zb-note-meta">
+        <span class="zb-subject-pill" id="subject-pill"></span>
+        <span class="zb-save-status" id="save-status" role="status" data-state="saved">
+          <span class="zb-save-icon" id="save-icon" aria-hidden="true">✓</span>
+          <span id="save-text">Saved</span>
+        </span>
+      </div>
     </div>
   </div>
 
   <div class="zb-topbar__right">
-    <!-- Undo -->
-    <button class="zb-tb-btn" id="btn-undo" title="Undo  Ctrl+Z" aria-label="Undo">
+    <button class="zb-tb-btn" id="btn-undo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo">
       <svg viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
     </button>
-    <!-- Redo -->
-    <button class="zb-tb-btn" id="btn-redo" title="Redo  Ctrl+Y" aria-label="Redo">
+    <button class="zb-tb-btn" id="btn-redo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo">
       <svg viewBox="0 0 24 24"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
     </button>
 
-    <div class="zb-sep"></div>
+    <div class="zb-sep" aria-hidden="true"></div>
 
-    <!-- Zoom controls -->
-    <button class="zb-tb-btn zb-zoom-side" id="btn-zoom-out" title="Zoom Out  Ctrl+−" aria-label="Zoom out">
+    <button class="zb-tb-btn zb-zoom-side" id="btn-zoom-out" type="button" title="Zoom out (Ctrl+−)" aria-label="Zoom out">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
     </button>
-    <button class="zb-zoom-pct" id="btn-zoom-reset" title="Reset Zoom  (double-click)" aria-label="Reset zoom">100%</button>
-    <button class="zb-tb-btn zb-zoom-side" id="btn-zoom-in" title="Zoom In  Ctrl+=" aria-label="Zoom in">
+    <button class="zb-zoom-pct" id="btn-zoom-reset" type="button" title="Reset zoom (double-click)" aria-label="Reset zoom to 100%">100%</button>
+    <button class="zb-tb-btn zb-zoom-side" id="btn-zoom-in" type="button" title="Zoom in (Ctrl+=)" aria-label="Zoom in">
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
     </button>
 
-    <div class="zb-sep"></div>
+    <div class="zb-sep" aria-hidden="true"></div>
 
-    <!-- Grid toggle -->
-    <button class="zb-tb-btn" id="btn-grid" title="Toggle Grid  G" aria-label="Toggle grid">
+    <button class="zb-tb-btn" id="btn-grid" type="button" title="Toggle grid (G)" aria-label="Toggle grid" aria-pressed="false">
       <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
     </button>
-
-    <!-- Board background toggle (Light ↔ Dark) -->
-    <button class="zb-tb-btn" id="btn-theme" title="Switch Board Background" aria-label="Toggle board background">
+    <button class="zb-tb-btn" id="btn-theme" type="button" title="Switch board background" aria-label="Toggle dark board background" aria-pressed="false">
       <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
     </button>
 
-    <!-- Clear page -->
-    <button class="zb-tb-btn zb-danger" id="btn-clear" title="Clear Page" aria-label="Clear current page">
-      <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-    </button>
+    <div class="zb-sep" aria-hidden="true"></div>
 
-    <!-- Export PDF -->
-    <button class="zb-tb-btn zb-accent" id="btn-export-pdf" title="Export all pages as PDF" aria-label="Export PDF">
+    <button class="zb-tb-btn zb-accent" id="btn-export-pdf" type="button" title="Export all pages as a PDF" aria-label="Export PDF">
       <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
-      PDF
+      <span>PDF</span>
     </button>
   </div>
 </header>
@@ -78,10 +74,10 @@
 <!-- ════════════════════════════════
      WORKSPACE
 ════════════════════════════════ -->
-<div class="zb-workspace">
+<main class="zb-workspace">
 
   <!-- ── LEFT TOOLBAR ── -->
-  <aside class="zb-sidebar" role="toolbar" aria-label="Drawing tools">
+  <div class="zb-sidebar" role="group" aria-label="Drawing tools">
 
     <!-- Select -->
     <button class="zb-tool" data-tool="select" title="Select & Move  V" aria-label="Select tool">
@@ -130,7 +126,7 @@
       <span class="zb-size-dot" id="size-dot"></span>
     </button>
 
-  </aside>
+  </div>
 
   <!-- ── FLOATING COLOR + SIZE PANEL ── -->
   <div class="zb-cpanel" id="color-panel" role="dialog" aria-label="Color and stroke panel" aria-hidden="true">
@@ -180,23 +176,27 @@
     <textarea id="text-box" class="zb-text-box" placeholder="Type…  (Ctrl+Enter to commit)" aria-label="Text input"></textarea>
   </div>
 
-</div>
+</main>
 
 <!-- ════════════════════════════════
      BOTTOM PAGE BAR
 ════════════════════════════════ -->
-<footer class="zb-pagebar" role="navigation" aria-label="Pages">
+<nav class="zb-pagebar" aria-label="Pages">
   <div class="zb-pagebar-scroll">
     <div class="zb-page-tabs" id="page-tabs"></div>
   </div>
-  <button class="zb-add-page" id="btn-add-page" aria-label="Add new page">
-    <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-    Add Page
+  <button class="zb-clear-page" id="btn-clear" type="button" title="Clear all drawings on this page" aria-label="Clear current page">
+    <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+    <span>Clear</span>
   </button>
-</footer>
+  <button class="zb-add-page" id="btn-add-page" type="button" aria-label="Add page">
+    <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>Add Page</span>
+  </button>
+</nav>
 
 <!-- Confirm modal -->
-<div class="zb-modal-overlay" id="zb-confirm" role="dialog" aria-modal="true">
+<div class="zb-modal-overlay" id="zb-confirm" role="dialog" aria-modal="true" aria-labelledby="conf-title" aria-describedby="conf-body">
   <div class="zb-modal">
     <p class="zb-modal-title" id="conf-title">Confirm</p>
     <p class="zb-modal-body"  id="conf-body"></p>
@@ -207,12 +207,26 @@
   </div>
 </div>
 
+<!-- Leave-with-unsaved-changes dialog -->
+<div class="zb-modal-overlay" id="zb-leave" role="alertdialog" aria-modal="true" aria-labelledby="leave-title" aria-describedby="leave-body">
+  <div class="zb-modal">
+    <p class="zb-modal-title" id="leave-title">Your latest changes are not saved</p>
+    <p class="zb-modal-body" id="leave-body">StudyCanvas could not write this board to storage. Retry the save, stay on the board, or discard the changes made since the last successful save.</p>
+    <div class="zb-modal-btns zb-modal-btns--stack">
+      <button class="zb-btn-primary" id="leave-retry" type="button">Retry save</button>
+      <button class="zb-btn-ghost" id="leave-stay" type="button">Stay on board</button>
+      <button class="zb-btn-danger" id="leave-discard" type="button">Discard changes and leave</button>
+    </div>
+  </div>
+</div>
+
 <!-- Toast -->
 <div class="zb-toast" id="zb-toast" role="status" aria-live="polite"></div>
 
 <!-- Cursor dot -->
 <div class="zb-cursor" id="zb-cursor" aria-hidden="true"></div>
 
+<script src="pdf-export.js"></script>
 <script src="canvas-script.js"></script>
 </body>
 </html>

@@ -2,108 +2,300 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>StudyCanvas – Digital notebook for students</title>
+  <meta name="description" content="StudyCanvas is a digital notebook for students. Draw handwritten-style notes with a pen and highlighter, keep them on your device, and export them as PDF." />
   <meta name="google-site-verification" content="56XIlLfXD0IZ2FJd1B_2Cgu5cxth95HndgFNBCx83YY" />
-  <title>StudyCanvas – Paper, but Smarter & Lighter</title>
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://www.studycanvas.me/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="StudyCanvas" />
+  <meta property="og:title" content="StudyCanvas – Digital notebook for students" />
+  <meta property="og:description" content="StudyCanvas is a digital notebook for students. Draw handwritten-style notes with a pen and highlighter, keep them on your device, and export them as PDF." />
+  <meta property="og:url" content="https://www.studycanvas.me/" />
+  <meta property="og:image" content="https://www.studycanvas.me/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="StudyCanvas: Paper, but smarter and lighter. A digital notebook for students." />
+  <meta property="og:locale" content="en_US" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="StudyCanvas – Digital notebook for students" />
+  <meta name="twitter:description" content="StudyCanvas is a digital notebook for students. Draw handwritten-style notes with a pen and highlighter, keep them on your device, and export them as PDF." />
+  <meta name="twitter:image" content="https://www.studycanvas.me/og-image.png" />
+  <meta name="twitter:image:alt" content="StudyCanvas: Paper, but smarter and lighter." />
+
+  <meta name="theme-color" content="#0277bd" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="site.webmanifest" />
   <link rel="stylesheet" href="styles.css" />
+
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://www.studycanvas.me/#website",
+      "url": "https://www.studycanvas.me/",
+      "name": "StudyCanvas",
+      "description": "StudyCanvas is a digital notebook for students. Draw handwritten-style notes with a pen and highlighter, keep them on your device, and export them as PDF.",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://www.studycanvas.me/#webpage",
+      "url": "https://www.studycanvas.me/",
+      "name": "StudyCanvas – Digital notebook for students",
+      "description": "StudyCanvas is a digital notebook for students. Draw handwritten-style notes with a pen and highlighter, keep them on your device, and export them as PDF.",
+      "isPartOf": {
+        "@id": "https://www.studycanvas.me/#website"
+      },
+      "about": {
+        "@id": "https://www.studycanvas.me/#app"
+      },
+      "inLanguage": "en",
+      "dateModified": "2026-11-28"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://www.studycanvas.me/#app",
+      "name": "StudyCanvas",
+      "url": "https://www.studycanvas.me/",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any modern web browser",
+      "browserRequirements": "Requires a modern web browser with JavaScript and IndexedDB support.",
+      "description": "StudyCanvas is a digital notebook for students. Draw handwritten-style notes with a pen and highlighter, keep them on your device, and export them as PDF.",
+      "featureList": [
+        "Pen, translucent highlighter, eraser and shape tools",
+        "Text tool on every board",
+        "Multi-page boards",
+        "Zoom from 25% to 500%",
+        "Light and dark board background, with a grid option",
+        "PDF export of all pages",
+        "JSON backup and restore",
+        "Light, dark and system theme for the notes list"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://www.studycanvas.me/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is StudyCanvas?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "StudyCanvas is a digital notebook for students. It runs in your web browser, and you take notes by drawing on boards with a pen, highlighter, eraser, shapes and text."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who is StudyCanvas designed for?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is designed for students, including college students, who want to take notes without carrying paper notebooks."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does StudyCanvas work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Create a note with a title and a subject, then draw on its board. Each board can have several pages. Your work is saved to this device about 1.5 seconds after you stop drawing."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where are my notes stored?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Notes are stored in this browser on your device. They are not uploaded to a StudyCanvas server. Clearing this site's browser data, or opening StudyCanvas in another browser or on another device, will not show them, so export a backup to keep a copy."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I take handwritten-style digital notes?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. You can draw with a mouse, a touchscreen or a pen in a modern browser. The tools include a pen, a translucent highlighter, an eraser, lines, arrows, rectangles, circles, triangles and text."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I export my notes as a PDF?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Export PDF from a board to save all of its pages in one file. Each page is stored as an image, so the text in the PDF cannot be selected or searched."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does StudyCanvas require an account?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. There is no sign-in, and StudyCanvas does not ask for your name or email address."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does StudyCanvas work offline?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Once a board is open, drawing, saving and exporting it work without an internet connection. StudyCanvas does not yet store the app itself for offline use, so opening StudyCanvas with no connection can fail."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I back up and restore my notes?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In Settings, choose Export JSON Backup to download a file with all your notes and boards. To restore, choose Import JSON Backup and select that file. Notes that already exist on the device with a newer copy are kept."
+          }
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <!-- Vercel Web Analytics: public pages only. The app pages do not load it. -->
+  <script src="analytics-init.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- ===== HERO SECTION ===== -->
-  <section class="hero">
-    <div class="hero__content">
-      <span class="hero__badge">STUDYCANVAS</span>
-      <h1 class="hero__title">Paper, but Smarter &amp; Lighter.</h1>
-      <p class="hero__subtitle">
-        The frictionless digital notebook designed for students. Instant launch,<br />
-        smooth drawing, and your data stays with you.
-      </p>
-      <a href="notes.html" class="hero__cta">Start Taking Notes</a>
-    </div>
-  </section>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="StudyCanvas home">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#0277bd"/><path d="M8 22c3-6 5-9 8-9s2 4 4 4 3-3 4-6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>StudyCanvas</span>
+    </a>
+    <nav class="site-nav" aria-label="Page sections">
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn--small" href="notes.html">Open StudyCanvas</a>
+  </header>
 
-  <!-- ===== FEATURES SECTION ===== -->
-  <section class="features">
-    <div class="features__grid">
-
-      <div class="feature-card">
-        <div class="feature-card__icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-               stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="1" y1="1" x2="23" y2="23"/>
-            <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/>
-            <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/>
-            <path d="M10.71 5.05A16 16 0 0 1 22.56 9"/>
-            <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/>
-            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
-            <circle cx="12" cy="20" r="1"/>
-          </svg>
-        </div>
-        <h3 class="feature-card__title">Offline-First</h3>
-        <p class="feature-card__desc">
-          All your notes are stored locally on your device. No internet required, no cloud sync delays.
-        </p>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__content">
+        <p class="hero__badge">StudyCanvas</p>
+        <h1 id="hero-title" class="hero__title">Paper, but Smarter &amp; Lighter.</h1>
+        <p class="hero__subtitle">A frictionless digital notebook for students. Draw handwritten-style notes on your device, with no account and no sync.</p>
+        <a class="btn btn--hero" href="notes.html">Start taking notes</a>
+        <p class="hero__note">Runs in your web browser. No sign-in required.</p>
       </div>
+    </section>
 
-      <div class="feature-card">
-        <div class="feature-card__icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-               stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
-          </svg>
-        </div>
-        <h3 class="feature-card__title">Instant Launch</h3>
-        <p class="feature-card__desc">
-          Zero friction. Open the app and start taking notes immediately without any loading screens.
-        </p>
+    <section id="features" class="section" aria-labelledby="features-title">
+      <h2 id="features-title" class="section__title">What StudyCanvas does</h2>
+      <div class="features__grid">
+        <article class="feature-card">
+          <h3 class="feature-card__title">Stored on your device</h3>
+          <p class="feature-card__desc">Notes are saved in this browser on your device. There is no cloud sync and no account.</p>
+        </article>
+        <article class="feature-card">
+          <h3 class="feature-card__title">Create and draw</h3>
+          <p class="feature-card__desc">Give a note a title and a subject, then draw with a pen, highlighter, eraser, text and shape tools.</p>
+        </article>
+        <article class="feature-card">
+          <h3 class="feature-card__title">Smooth, translucent ink</h3>
+          <p class="feature-card__desc">Pen strokes are smoothed as you draw. The highlighter is translucent, so the text underneath stays readable.</p>
+        </article>
+        <article class="feature-card">
+          <h3 class="feature-card__title">Saved as you work</h3>
+          <p class="feature-card__desc">Changes are saved about 1.5 seconds after you stop drawing. If a save fails, you see a warning and can retry before leaving.</p>
+        </article>
+        <article class="feature-card">
+          <h3 class="feature-card__title">Pages and PDF export</h3>
+          <p class="feature-card__desc">Add pages to a board and export them all as one PDF. Each page is saved as an image, so the PDF text is not selectable.</p>
+        </article>
+        <article class="feature-card">
+          <h3 class="feature-card__title">Backup and restore</h3>
+          <p class="feature-card__desc">Export all notes to a JSON file and restore them later. Backup files are checked, and invalid items are skipped.</p>
+        </article>
       </div>
+    </section>
 
-      <div class="feature-card">
-        <div class="feature-card__icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-               stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/>
-            <line x1="16" y1="8" x2="2" y2="22"/>
-            <line x1="17.5" y1="15" x2="9" y2="15"/>
-          </svg>
-        </div>
-        <h3 class="feature-card__title">Smooth Ink</h3>
-        <p class="feature-card__desc">
-          Experience fluid, pressure-sensitive drawing powered by advanced stroke rendering algorithms.
-        </p>
+    <section id="how-it-works" class="section section--alt" aria-labelledby="how-title">
+      <h2 id="how-title" class="section__title">How it works</h2>
+      <ol class="steps">
+        <li class="step">
+          <h3 class="step__title">Create a note</h3>
+          <p>Choose a title and a subject, then open its board.</p>
+        </li>
+        <li class="step">
+          <h3 class="step__title">Draw on the board</h3>
+          <p>Use the tools on the left and the top bar. Add pages from the bottom bar, and switch between light and dark boards.</p>
+        </li>
+        <li class="step">
+          <h3 class="step__title">Export or back up</h3>
+          <p>Export a board as a PDF, or back up all notes from Settings.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="who-title">
+      <h2 id="who-title" class="section__title">Who it is for</h2>
+      <p class="prose">StudyCanvas is built for students, including college students, who want to take handwritten-style notes on a laptop, tablet or phone instead of carrying paper notebooks.</p>
+    </section>
+
+    <section id="faq" class="section section--alt" aria-labelledby="faq-title">
+      <h2 id="faq-title" class="section__title">Frequently asked questions</h2>
+      <div class="faq">
+        <details class="faq__item">
+          <summary>What is StudyCanvas?</summary>
+          <p>StudyCanvas is a digital notebook for students. It runs in your web browser, and you take notes by drawing on boards with a pen, highlighter, eraser, shapes and text.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Who is StudyCanvas designed for?</summary>
+          <p>It is designed for students, including college students, who want to take notes without carrying paper notebooks.</p>
+        </details>
+        <details class="faq__item">
+          <summary>How does StudyCanvas work?</summary>
+          <p>Create a note with a title and a subject, then draw on its board. Each board can have several pages. Your work is saved to this device about 1.5 seconds after you stop drawing.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Where are my notes stored?</summary>
+          <p>Notes are stored in this browser on your device. They are not uploaded to a StudyCanvas server. Clearing this site&#x27;s browser data, or opening StudyCanvas in another browser or on another device, will not show them, so export a backup to keep a copy.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Can I take handwritten-style digital notes?</summary>
+          <p>Yes. You can draw with a mouse, a touchscreen or a pen in a modern browser. The tools include a pen, a translucent highlighter, an eraser, lines, arrows, rectangles, circles, triangles and text.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Can I export my notes as a PDF?</summary>
+          <p>Yes. Export PDF from a board to save all of its pages in one file. Each page is stored as an image, so the text in the PDF cannot be selected or searched.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Does StudyCanvas require an account?</summary>
+          <p>No. There is no sign-in, and StudyCanvas does not ask for your name or email address.</p>
+        </details>
+        <details class="faq__item">
+          <summary>Does StudyCanvas work offline?</summary>
+          <p>Once a board is open, drawing, saving and exporting it work without an internet connection. StudyCanvas does not yet store the app itself for offline use, so opening StudyCanvas with no connection can fail.</p>
+        </details>
+        <details class="faq__item">
+          <summary>How do I back up and restore my notes?</summary>
+          <p>In Settings, choose Export JSON Backup to download a file with all your notes and boards. To restore, choose Import JSON Backup and select that file. Notes that already exist on the device with a newer copy are kept.</p>
+        </details>
       </div>
+    </section>
+  </main>
 
-      <div class="feature-card">
-        <div class="feature-card__icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-               stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-            <polyline points="17 21 17 13 7 13 7 21"/>
-            <polyline points="7 3 7 8 15 8"/>
-          </svg>
-        </div>
-        <h3 class="feature-card__title">Auto-Save</h3>
-        <p class="feature-card__desc">
-          Never lose your progress. Your strokes are automatically saved the moment you lift your pen.
-        </p>
-      </div>
-
-      <div class="feature-card">
-        <div class="feature-card__icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
-               stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-          </svg>
-        </div>
-        <h3 class="feature-card__title">Dark Mode</h3>
-        <p class="feature-card__desc">
-          Easy on the eyes during late-night study sessions with a beautifully crafted dark theme.
-        </p>
-      </div>
-
-    </div>
-  </section>
-
-  <script src="script.js"></script>
+  <footer class="site-footer">
+    <p>Made by Team Spark Coders for Hackwarts 2026 at RKGIT.</p>
+    <nav aria-label="Footer">
+      <a href="privacy.html">Privacy</a>
+      <a href="https://github.com/nitishdotdev/rkgit-hackwarts-StudyCanvas">Source code</a>
+      <a href="notes.html">Open StudyCanvas</a>
+    </nav>
+  </footer>
 </body>
 </html>

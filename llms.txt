@@ -1,0 +1,14 @@
+# StudyCanvas
+
+> StudyCanvas is a digital notebook for students. It runs in the web browser. Students draw notes on boards with a pen, highlighter, eraser, shapes and text, keep them on the device, and export boards as PDF.
+
+StudyCanvas has no account, no sign-in and no cloud sync. Notes are stored in the browser on the device. Backups are JSON files that the user downloads and restores. The public pages are static HTML.
+
+## Pages
+
+- [Home](https://www.studycanvas.me/): product overview, features, how it works, and frequently asked questions
+- [Privacy](https://www.studycanvas.me/privacy.html): what is stored on the device, what is not collected, and how analytics works on public pages
+
+## Optional
+
+- [Source code](https://github.com/nitishdotdev/rkgit-hackwarts-StudyCanvas): the project repository

@@ -4,6 +4,13 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>StudyCanvas – My Notes</title>
+  <meta name="description" content="Your StudyCanvas notes on this device."/>
+  <meta name="robots" content="noindex, nofollow"/>
+  <meta name="theme-color" content="#0ea5e9"/>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml"/>
+  <link rel="icon" href="favicon.ico" sizes="any"/>
+  <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+  <link rel="manifest" href="site.webmanifest"/>
   <link rel="stylesheet" href="notes-styles.css"/>
 </head>
 <body class="light-theme">
@@ -15,25 +22,18 @@
   <header class="topbar">
     <h1 class="topbar__title">My Notes</h1>
     <div class="topbar__actions">
-      <button class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      <button class="icon-btn" id="theme-toggle" type="button" title="Toggle light or dark theme" aria-label="Toggle light or dark theme">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
       </button>
-      <button class="icon-btn" id="backup-btn" title="Backup & Export" aria-label="Backup options">
-        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <button class="icon-btn" id="backup-btn" type="button" title="Backup and restore" aria-label="Backup and restore">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       </button>
     </div>
   </header>
 
-  <!-- Storage Status Bar -->
-  <div class="storage-bar" id="storage-bar">
-    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-    <span id="storage-text">Saved locally on this device</span>
-    <span class="storage-dot saved" id="storage-dot"></span>
-  </div>
-
   <!-- Search -->
-  <div class="search-wrap">
-    <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+  <div class="search-wrap" role="search" aria-label="Search notes">
+    <svg aria-hidden="true" focusable="false" class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
     <input type="text" class="search-input" id="search-input" placeholder="Search notes or subjects…" aria-label="Search notes"/>
     <button class="search-clear" id="search-clear" aria-label="Clear search" style="display:none">×</button>
   </div>
@@ -54,7 +54,7 @@
   <!-- Notes Grid -->
   <main class="notes-main" id="notes-main">
     <div class="empty-state" id="empty-state" style="display:none">
-      <svg viewBox="0 0 80 80" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 80 80" fill="none" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <rect x="14" y="12" width="44" height="56" rx="5"/>
         <path d="M14 22 Q8 22 8 28 Q8 34 14 34M14 38 Q8 38 8 44 Q8 50 14 50"/>
         <line x1="26" y1="30" x2="50" y2="30"/><line x1="26" y1="40" x2="50" y2="40"/>
@@ -68,17 +68,17 @@
 
   <!-- FAB -->
   <button class="fab" id="fab-btn" aria-label="Create new note" title="New Note">
-    <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
   </button>
 
   <!-- Bottom Nav -->
   <nav class="bottom-nav" role="navigation" aria-label="Main navigation">
     <button class="nav-item active" data-page="home" aria-label="Home">
-      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       <span>Home</span>
     </button>
     <button class="nav-item" data-page="settings" aria-label="Settings">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>Settings</span>
     </button>
   </nav>
@@ -88,7 +88,7 @@
 <div id="page-settings" class="page">
   <header class="topbar topbar--settings">
     <button class="icon-btn back-btn" id="settings-back" aria-label="Back">
-      <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
     </button>
     <h1 class="topbar__title">Settings</h1>
   </header>
@@ -127,7 +127,7 @@
         <button class="reset-btn" id="pen-reset" aria-label="Reset pen width">Reset</button>
       </div>
       <div class="slider-row">
-        <svg viewBox="0 0 24 24" class="slider-icon"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="slider-icon"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
         <input type="range" min="1" max="20" value="3" id="pen-slider" class="settings-slider" aria-label="Pen width"/>
       </div>
     </div>
@@ -138,10 +138,10 @@
     <div class="settings-card info-card" id="storage-info-card">
       <div class="settings-row">
         <div>
-          <p class="settings-card__title">Local Storage</p>
+          <p class="settings-card__title">Storage on this device</p>
           <p class="settings-card__sub" id="storage-detail">Calculating…</p>
         </div>
-        <svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#22c55e;fill:none;stroke-width:2;stroke-linecap:round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" style="width:22px;height:22px;stroke:#22c55e;fill:none;stroke-width:2;stroke-linecap:round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       </div>
     </div>
 
@@ -149,7 +149,7 @@
       <p class="settings-card__title">Export Backup</p>
       <p class="settings-card__sub">Download all your notes as a JSON backup file</p>
       <button class="action-btn action-btn--primary" id="export-json-btn" style="margin-top:12px">
-        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         Export JSON Backup
       </button>
     </div>
@@ -157,8 +157,8 @@
     <div class="settings-card" style="margin-top:10px">
       <p class="settings-card__title">Restore Backup</p>
       <p class="settings-card__sub">Import a previously exported JSON backup file</p>
-      <label class="action-btn action-btn--secondary" style="margin-top:12px;cursor:pointer">
-        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <label class="action-btn action-btn--secondary" for="import-json-input" style="margin-top:12px;cursor:pointer">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         Import JSON Backup
         <input type="file" id="import-json-input" accept=".json" style="display:none"/>
       </label>
@@ -178,7 +178,7 @@
     <div class="settings-card">
       <div class="settings-row">
         <div class="about-row">
-          <svg viewBox="0 0 24 24" class="about-icon"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" class="about-icon"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
           <div>
             <p class="settings-card__title">StudyCanvas</p>
             <p class="settings-card__sub">The frictionless digital notebook · v2.0.0</p>
@@ -189,13 +189,13 @@
 
   </main>
 
-  <nav class="bottom-nav" role="navigation">
+  <nav class="bottom-nav" role="navigation" aria-label="Main navigation">
     <button class="nav-item" data-page="home" aria-label="Home">
-      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       <span>Home</span>
     </button>
     <button class="nav-item active" data-page="settings" aria-label="Settings">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>Settings</span>
     </button>
   </nav>
@@ -225,9 +225,9 @@
 </div>
 
 <!-- ══════════════ DELETE CONFIRM ══════════════ -->
-<div class="modal-overlay" id="delete-modal" role="dialog" aria-modal="true">
+<div class="modal-overlay" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title">
   <div class="modal-box">
-    <p class="modal-box__title">🗑️ Delete Note?</p>
+    <p class="modal-box__title" id="delete-title">🗑️ Delete Note?</p>
     <p class="modal-box__sub">"<span id="del-note-name"></span>" will be permanently deleted from this device.</p>
     <div class="modal-box__actions">
       <button class="modal-btn-cancel" id="del-cancel">Cancel</button>
@@ -237,9 +237,9 @@
 </div>
 
 <!-- ══════════════ CLEAR ALL CONFIRM ══════════════ -->
-<div class="modal-overlay" id="clear-modal" role="dialog" aria-modal="true">
+<div class="modal-overlay" id="clear-modal" role="dialog" aria-modal="true" aria-labelledby="clear-title">
   <div class="modal-box">
-    <p class="modal-box__title">⚠️ Clear All Data?</p>
+    <p class="modal-box__title" id="clear-title">⚠️ Clear All Data?</p>
     <p class="modal-box__sub">All notes and drawings will be permanently deleted. Export a backup first!</p>
     <div class="modal-box__actions">
       <button class="modal-btn-cancel" id="modal-cancel">Cancel</button>
@@ -255,12 +255,12 @@
     <p class="modal-box__sub">Your data stays on this device. Export to keep it safe.</p>
     <div class="backup-options">
       <button class="backup-opt-btn" id="bk-json">
-        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
         <span class="backup-opt-label">Export JSON</span>
         <span class="backup-opt-sub">All notes as backup file</span>
       </button>
       <label class="backup-opt-btn" style="cursor:pointer">
-        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
         <span class="backup-opt-label">Import JSON</span>
         <span class="backup-opt-sub">Restore from backup file</span>
         <input type="file" id="bk-import-input" accept=".json" style="display:none"/>

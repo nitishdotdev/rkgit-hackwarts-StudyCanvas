@@ -1,0 +1,11 @@
+# Public pages may be indexed. Notes and boards expose noindex when fetched.
+User-agent: *
+Allow: /
+
+# Search crawlers such as OAI-SearchBot continue to use the default group.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+Disallow: /
+
+Sitemap: https://www.studycanvas.me/sitemap.xml

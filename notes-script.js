@@ -87,7 +87,8 @@ function dbGetAll(store){
 }
 
 async function loadAllNotes(){
-  allNotes = await dbGetAll(NOTES_STORE);
+  const stored = await dbGetAll(NOTES_STORE);
+  allNotes = stored.map(coerceNote).filter(Boolean);
   allNotes.sort((a,b) => new Date(b.modified||b.date) - new Date(a.modified||a.date));
 }
 
@@ -102,19 +103,27 @@ async function deleteNoteData(id){
 
 /* ── MIGRATE from old localStorage ── */
 async function migrateFromLocalStorage(){
-  const lsNotes = JSON.parse(localStorage.getItem('sc_notes')||'[]');
-  if(!lsNotes.length) return;
-  for(const note of lsNotes){
-    await dbPut(NOTES_STORE, note);
-    const canvasData = localStorage.getItem('sc_canvas_'+note.id);
-    if(canvasData){
-      try{
-        await dbPut(CANVAS_STORE, {id:note.id, data: JSON.parse(canvasData)});
-      }catch(e){}
-    }
+  let legacy;
+  try{ legacy=JSON.parse(localStorage.getItem('sc_notes')||'[]'); }catch(e){ return; }
+  if(!Array.isArray(legacy) || !legacy.length) return;
+  const copied=new Set();
+  for(const raw of legacy){
+    const note=coerceNote(raw);
+    if(!note) continue;
+    try{
+      let ok=true;
+      const canvasRaw=localStorage.getItem('sc_canvas_'+note.id);
+      if(canvasRaw){
+        const canvas=validateCanvasForImport({id:note.id, data:JSON.parse(canvasRaw)});
+        if(canvas) await dbPut(CANVAS_STORE, canvas); else ok=false;   // keep the original if it cannot be validated
+      }
+      if(ok){ await dbPut(NOTES_STORE, note); copied.add(String(note.id)); }
+    }catch(e){ console.warn('Legacy note not migrated', e); }
   }
-  localStorage.removeItem('sc_notes');
-  lsNotes.forEach(n=>localStorage.removeItem('sc_canvas_'+n.id));
+  for(const raw of legacy){
+    if(copied.has(String(raw && raw.id))) localStorage.removeItem('sc_canvas_'+raw.id);
+  }
+  if(copied.size===legacy.length) localStorage.removeItem('sc_notes');
 }
 
 /* ── DOM REFS ── */
@@ -133,8 +142,6 @@ const themeRadios  = document.querySelectorAll('input[name="theme"]');
 const penSlider    = document.getElementById('pen-slider');
 const penLabelEl   = document.getElementById('pen-label');
 const clearBtn     = document.getElementById('clear-btn');
-const storageText  = document.getElementById('storage-text');
-const storageDot   = document.getElementById('storage-dot');
 
 /* ── ROUTING ── */
 function showPage(name){
@@ -204,22 +211,64 @@ document.getElementById('pen-reset').addEventListener('click',()=>{
 });
 
 /* ── STORAGE INFO ── */
-function updateStorageInfo(){
+async function updateStorageInfo(){
+  const el=document.getElementById('storage-detail');
+  const count=`${allNotes.length} note${allNotes.length!==1?'s':''}`;
   try{
-    let total=0;
-    for(let k in localStorage){ if(localStorage.hasOwnProperty(k)) total+=localStorage[k].length*2; }
-    const kb=Math.round(total/1024);
-    document.getElementById('storage-detail').textContent=
-      `${allNotes.length} note${allNotes.length!==1?'s':''} · ~${kb}KB used locally on this device`;
+    const est=await navigator.storage?.estimate?.();
+    if(est && typeof est.usage==='number'){
+      el.textContent=`${count} · about ${(est.usage/1048576).toFixed(1)} MB used by StudyCanvas in this browser`;
+      return;
+    }
   }catch(e){}
-}
-
-function updateStorageBar(){
-  storageText.textContent=`Saved locally on this device · ${allNotes.length} note${allNotes.length!==1?'s':''}`;
+  el.textContent=`${count} · stored in this browser on this device`;
 }
 
 /* ── UTILS ── */
-function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+const isSafeId = v => typeof v==='string' && /^[\w.-]{1,64}$/.test(v);
+
+/* ── RECORD HANDLING ──
+   coerceNote: lenient. Used for notes already on this device so nothing is hidden or dropped
+   (unknown fields are kept).
+   validate*ForImport: strict. Used for backup files; malformed records are skipped and counted. */
+const MAX_TITLE=60, MAX_PAGES=200, MAX_PAGE_CHARS=12*1024*1024, MAX_IMPORT_BYTES=25*1024*1024, MAX_IMPORT_NOTES=1000;
+const IMAGE_URL=/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
+const SUBJECT_IDS=new Set(SUBJECTS.map(s=>s.id));
+const isPlainObject=v=>v!==null && typeof v==='object' && !Array.isArray(v);
+const idString=v=>(typeof v==='number' && Number.isFinite(v))?String(v):v;
+const isoOr=(v,fallback)=>(typeof v==='string' && !Number.isNaN(Date.parse(v)))?v:fallback;
+function cleanTitle(t){
+  const s=(typeof t==='string'?t:'').replace(/[\u0000-\u001F\u007F]/g,'').trim().slice(0,MAX_TITLE);
+  return s||'Untitled Note';
+}
+function coerceNote(raw){
+  if(!isPlainObject(raw)) return null;
+  const id=idString(raw.id);
+  if(typeof id!=='string' || !id) return null;
+  const date=isoOr(raw.date,new Date().toISOString());
+  return {...raw, id, title:cleanTitle(raw.title),
+          subject:SUBJECT_IDS.has(raw.subject)?raw.subject:'other',
+          date, modified:isoOr(raw.modified,date),
+          pages:(Number.isInteger(raw.pages)&&raw.pages>0)?raw.pages:1};
+}
+function validateNoteForImport(raw){
+  if(!isPlainObject(raw) || !isSafeId(idString(raw.id))) return null;
+  if(typeof raw.title!=='string' || !raw.title.trim()) return null;
+  if(raw.pages!==undefined && !(Number.isInteger(raw.pages) && raw.pages>0 && raw.pages<=MAX_PAGES)) return null;
+  const note=coerceNote(raw);
+  return {id:note.id, title:note.title, subject:note.subject, date:note.date, modified:note.modified, pages:note.pages};
+}
+function validateCanvasForImport(raw){
+  if(!isPlainObject(raw) || !isSafeId(idString(raw.id))) return null;
+  const d=raw.data;
+  if(!isPlainObject(d) || !Array.isArray(d.pages) || d.pages.length<1 || d.pages.length>MAX_PAGES) return null;
+  for(const p of d.pages){
+    if(p!==null && (typeof p!=='string' || p.length>MAX_PAGE_CHARS || !IMAGE_URL.test(p))) return null;
+  }
+  const curPage=(Number.isInteger(d.curPage) && d.curPage>=0 && d.curPage<d.pages.length)?d.curPage:0;
+  return {id:idString(raw.id), data:{pages:d.pages.slice(), curPage}};
+}
 function fmtDate(iso){
   const d=new Date(iso),now=new Date(),diff=now-d;
   if(diff<60000)return'Just now';
@@ -243,85 +292,96 @@ function getFiltered(){
 /* ── RENDER ── */
 function renderNotes(reset=true){
   const filtered=getFiltered();
-  if(reset) shownCount=0;
-
+  if(reset){ shownCount=0; notesGrid.replaceChildren(); }
   if(!filtered.length){
     emptyState.style.display='flex';
-    notesGrid.innerHTML='';
     loadMoreBtn.style.display='none';
     return;
   }
   emptyState.style.display='none';
-
   const slice=filtered.slice(shownCount, shownCount+PAGE_SIZE);
-  if(reset) notesGrid.innerHTML='';
-
-  slice.forEach(n=>{
-    const sub=getSub(n.subject);
-    const card=document.createElement('div');
-    card.className='note-card';
-    card.dataset.id=n.id;
-    card.tabIndex=0;
-    card.setAttribute('role','button');
-    card.setAttribute('aria-label',`Open note: ${n.title}`);
-
-    // Lazy-load thumb from IndexedDB
-    const thumbId=`thumb-${n.id}`;
-    card.innerHTML=`
-      <div class="note-card__thumb" style="border-top:3px solid ${sub.color}">
-        <div class="note-card__thumb-empty" id="${thumbId}"></div>
-        <div class="note-card__actions">
-          <button class="nca-btn nca-rename" data-id="${n.id}" title="Rename" aria-label="Rename note">✏️</button>
-          <button class="nca-btn nca-delete" data-id="${n.id}" title="Delete" aria-label="Delete note">🗑️</button>
-        </div>
-      </div>
-      <div class="note-card__body">
-        <span class="note-card__sub" style="background:${sub.color}1a;color:${sub.color}">${sub.label}</span>
-        <p class="note-card__title">${esc(n.title)}</p>
-        <p class="note-card__meta">${fmtDate(n.modified||n.date)} · ${n.pages||1} page${(n.pages||1)!==1?'s':''}</p>
-      </div>`;
-
-    // Lazy-load thumbnail from IndexedDB
-    dbGet(CANVAS_STORE, n.id).then(rec=>{
-      const el=document.getElementById(thumbId); if(!el)return;
-      if(rec && rec.data && rec.data.pages && rec.data.pages[0]){
-        const img=document.createElement('img');
-        img.src=rec.data.pages[0]; img.alt='preview'; img.loading='lazy';
-        el.replaceWith(img);
-      }
-    }).catch(()=>{});
-
-    // Click to open
-    card.addEventListener('click',e=>{
-      if(e.target.closest('.note-card__actions'))return;
-      window.location.href='canvas.html?id='+n.id;
-    });
-    card.addEventListener('keydown',e=>{
-      if(e.key==='Enter'&&!e.target.closest('.note-card__actions'))
-        window.location.href='canvas.html?id='+n.id;
-    });
-
-    // Rename
-    card.querySelector('.nca-rename').addEventListener('click',e=>{
-      e.stopPropagation();
-      const t=prompt('Rename note:',n.title);
-      if(t&&t.trim()){
-        n.title=t.trim(); n.modified=new Date().toISOString();
-        saveNote(n).then(()=>{ renderNotes(); toast('Note renamed'); });
-      }
-    });
-
-    // Delete
-    card.querySelector('.nca-delete').addEventListener('click',e=>{
-      e.stopPropagation();
-      openDeleteConfirm(n.id, n.title);
-    });
-
-    notesGrid.appendChild(card);
-  });
-
+  slice.forEach(n=>notesGrid.appendChild(buildNoteCard(n)));
   shownCount+=slice.length;
   loadMoreBtn.style.display=shownCount<filtered.length?'block':'none';
+}
+
+function openNote(id){ window.location.href='canvas.html?id='+encodeURIComponent(id); }
+
+function iconButton(className,label,glyph){
+  const b=document.createElement('button');
+  b.type='button'; b.className=className; b.title=label;
+  b.setAttribute('aria-label',label);
+  b.textContent=glyph;
+  return b;
+}
+
+function buildNoteCard(n){
+  const sub=getSub(n.subject);
+  const card=document.createElement('div');
+  card.className='note-card';
+  card.tabIndex=0;
+  card.setAttribute('role','button');
+  card.setAttribute('aria-label',`Open note: ${n.title}`);
+
+  const thumb=document.createElement('div');
+  thumb.className='note-card__thumb';
+  thumb.style.borderTop=`3px solid ${sub.color}`;
+  const placeholder=document.createElement('div');
+  placeholder.className='note-card__thumb-empty';
+  const actions=document.createElement('div');
+  actions.className='note-card__actions';
+  const renameBtn=iconButton('nca-btn nca-rename','Rename note','✏️');
+  const deleteBtn=iconButton('nca-btn nca-delete','Delete note','🗑️');
+  actions.append(renameBtn,deleteBtn);
+  thumb.append(placeholder,actions);
+
+  const body=document.createElement('div');
+  body.className='note-card__body';
+  const badge=document.createElement('span');
+  badge.className='note-card__sub';
+  badge.textContent=sub.label;
+  badge.style.background=sub.color+'1a';
+  const title=document.createElement('p');
+  title.className='note-card__title';
+  title.textContent=n.title;
+  const meta=document.createElement('p');
+  meta.className='note-card__meta';
+  const pages=n.pages||1;
+  meta.textContent=`${fmtDate(n.modified||n.date)} · ${pages} page${pages!==1?'s':''}`;
+  body.append(badge,title,meta);
+  card.append(thumb,body);
+
+  // First-page preview is read only for cards that are actually rendered.
+  dbGet(CANVAS_STORE,n.id).then(rec=>{
+    const url=rec&&rec.data&&Array.isArray(rec.data.pages)?rec.data.pages[0]:null;
+    if(typeof url==='string' && IMAGE_URL.test(url)){
+      const img=document.createElement('img');
+      img.alt=''; img.loading='lazy'; img.src=url;
+      placeholder.replaceWith(img);
+    }
+  }).catch(()=>{});
+
+  card.addEventListener('click',e=>{
+    if(!e.target.closest('.note-card__actions')) openNote(n.id);
+  });
+  card.addEventListener('keydown',e=>{
+    if(e.target!==card) return;
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openNote(n.id); }
+  });
+  renameBtn.addEventListener('click',e=>{
+    e.stopPropagation();
+    const next=prompt('Rename note:', n.title);
+    if(next && next.trim()){
+      n.title=cleanTitle(next); n.modified=new Date().toISOString();
+      saveNote(n).then(()=>{ renderNotes(); toast('Note renamed'); })
+                 .catch(()=>toast('Could not rename this note'));
+    }
+  });
+  deleteBtn.addEventListener('click',e=>{
+    e.stopPropagation();
+    openDeleteConfirm(n.id,n.title);
+  });
+  return card;
 }
 
 loadMoreBtn.addEventListener('click',()=>renderNotes(false));
@@ -342,7 +402,7 @@ document.getElementById('del-confirm').addEventListener('click',async()=>{
   allNotes=allNotes.filter(n=>n.id!==pendingDeleteId);
   pendingDeleteId=null;
   document.getElementById('delete-modal').classList.remove('show');
-  renderNotes(); updateStorageBar();
+  renderNotes();
   toast('Note deleted permanently');
 });
 
@@ -370,14 +430,14 @@ document.getElementById('nn-title').addEventListener('keydown',e=>{
 });
 
 async function createNote(){
-  const title=document.getElementById('nn-title').value.trim()||'Untitled Note';
+  const title=cleanTitle(document.getElementById('nn-title').value);
   const now=new Date().toISOString();
   const note={id:Date.now().toString(),title,subject:selectedSub,date:now,modified:now,pages:1};
   await saveNote(note);
   allNotes.unshift(note);
   document.getElementById('new-note-modal').classList.remove('show');
-  updateStorageBar();
-  window.location.href='canvas.html?id='+note.id;
+
+  openNote(note.id);
 }
 
 /* ── SEARCH ── */
@@ -424,28 +484,50 @@ async function exportJSON(){
 document.getElementById('bk-json').addEventListener('click',exportJSON);
 document.getElementById('export-json-btn').addEventListener('click',exportJSON);
 
-// Import JSON
+// Import JSON — strict validation. A note that exists here with the same or a newer
+// timestamp is kept as it is; nothing on this device is deleted by an import.
 async function importJSON(file){
   try{
-    const text=await file.text();
-    const data=JSON.parse(text);
-    if(!data.notes||!Array.isArray(data.notes)) throw new Error('Invalid backup file');
-    let count=0;
-    for(const note of data.notes){
+    if(!file) return;
+    if(file.size>MAX_IMPORT_BYTES) throw new Error('The file is larger than 25 MB.');
+    let data;
+    try{ data=JSON.parse(await file.text()); }
+    catch(e){ throw new Error('The file is not valid JSON.'); }
+    if(!isPlainObject(data) || !Array.isArray(data.notes)) throw new Error('This is not a StudyCanvas backup.');
+    if(data.notes.length>MAX_IMPORT_NOTES) throw new Error(`A backup can hold at most ${MAX_IMPORT_NOTES} notes.`);
+
+    const incoming=new Map();
+    let invalid=0;
+    for(const raw of data.notes){
+      const note=validateNoteForImport(raw);
+      if(note) incoming.set(note.id,note); else invalid++;
+    }
+    const canvases=new Map();
+    for(const raw of (Array.isArray(data.canvases)?data.canvases:[])){
+      const canvas=validateCanvasForImport(raw);
+      if(canvas && incoming.has(canvas.id)) canvases.set(canvas.id,canvas); else invalid++;
+    }
+
+    const existing=new Map((await dbGetAll(NOTES_STORE)).map(n=>[String(n.id),n]));
+    let added=0, updated=0, keptLocal=0;
+    for(const [id,note] of incoming){
+      const local=existing.get(id);
+      if(local && Date.parse(local.modified||local.date||0) >= Date.parse(note.modified)){ keptLocal++; continue; }
       await dbPut(NOTES_STORE,note);
-      count++;
+      if(canvases.has(id)) await dbPut(CANVAS_STORE,canvases.get(id));
+      if(local) updated++; else added++;
     }
-    if(data.canvases){
-      for(const canvas of data.canvases){
-        await dbPut(CANVAS_STORE,canvas);
-      }
-    }
+
     await loadAllNotes();
-    renderNotes(); updateStorageBar();
-    toast(`✅ Restored ${count} notes from backup`);
+    renderNotes();
     document.getElementById('backup-modal').classList.remove('show');
+    const parts=[`${added} added`];
+    if(updated)   parts.push(`${updated} updated`);
+    if(keptLocal) parts.push(`${keptLocal} kept (this device has a newer copy)`);
+    if(invalid)   parts.push(`${invalid} invalid item${invalid>1?'s':''} skipped`);
+    toast('Backup restored: '+parts.join(', '));
   }catch(e){
-    toast('❌ Invalid backup file');
+    toast('Backup not restored. '+(e.message||'The file could not be read.'));
   }
 }
 
@@ -469,7 +551,7 @@ document.getElementById('modal-confirm').addEventListener('click',async()=>{
     await dbDelete(CANVAS_STORE,n.id);
   }
   allNotes=[];
-  renderNotes(); updateStorageBar(); updateStorageInfo();
+  renderNotes();  updateStorageInfo();
   document.getElementById('clear-modal').classList.remove('show');
   toast('All data cleared');
 });
@@ -488,7 +570,7 @@ function toast(msg,dur=2500){
 document.addEventListener('visibilitychange',async()=>{
   if(document.visibilityState==='visible'){
     await loadAllNotes();
-    renderNotes(); updateStorageBar();
+    renderNotes();
   }
 });
 
@@ -502,7 +584,7 @@ async function init(){
   penSlider.value=penWidth; penLabelEl.textContent=penWidth;
   updateAllSliderFills();
   renderNotes();
-  updateStorageBar();
+
 }
 
 init().catch(console.error);

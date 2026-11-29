@@ -1,6 +1,6 @@
 // ============================================================
-//  StudyCanvas – canvas-script.js  v2.1
-//  FIXES: real CSS-transform zoom · board-dark on outer div
+//  StudyCanvas – canvas-script.js  v3.0
+//  Memory-budgeted undo · ordered save queue · retry before leaving · dependency-free PDF
 // ============================================================
 
 /* ── URL PARAM ── */
@@ -90,11 +90,16 @@ const SHAPE_TOOLS = new Set(['line','arrow','rect','circle','triangle']);
 /* ═════════════════════════════════════
    RESIZE  — sizes canvases, redraws
 ════════════════════════════════════ */
+let sizedW=-1, sizedH=-1, sizedDpr=-1;
 function resize(){
   // Canvas dimensions = the UNSCALED viewport of canvas-outer
   const W = canvasOuter.clientWidth;
   const H = canvasOuter.clientHeight;
-
+  if(W===sizedW && H===sizedH && devicePixelRatio===sizedDpr) return;   // nothing changed
+  // Reallocating a canvas clears it, so capture the live board first.
+  if(NOTE_ID && loadOk && drawCanvas.width>0) pages[curPage]=snapDataURL();
+  clearHistory();   // stored undo steps are sized for the old bitmap
+  sizedW=W; sizedH=H; sizedDpr=devicePixelRatio;
   [gridCanvas,drawCanvas,tempCanvas].forEach(c=>{
     c.width  = Math.round(W * devicePixelRatio);
     c.height = Math.round(H * devicePixelRatio);
@@ -202,60 +207,108 @@ function getPos(e){
 /* ═════════════════════════════════════
    IndexedDB LOAD / SAVE
 ════════════════════════════════════ */
+let loadOk=false;   // false until the board has been read successfully; saving is blocked until then
 async function loadNote(){
-  if(!NOTE_ID) return;
+  if(!NOTE_ID){
+    document.getElementById('board-title').value='No note selected';
+    pages=[null]; curPage=0; renderTabs();
+    toast('No note selected. Open a note from My Notes.',5000);
+    return;
+  }
   try{
     const note=await dbGet('notes', NOTE_ID);
-    if(note){
-      document.getElementById('board-title').value=note.title;
-      document.title=note.title+' – StudyCanvas';
-      const sub=getSub(note.subject);
-      const pill=document.getElementById('subject-pill');
-      pill.textContent=sub.label;
-      pill.style.background=sub.color+'22';
-      pill.style.color=sub.color;
-    }
+    if(!note) throw new Error('Note not found');
+    const title=note.title||'Untitled Note';
+    document.getElementById('board-title').value=title;
+    document.title=title+' – StudyCanvas';
+    const sub=getSub(note.subject);
+    const pill=document.getElementById('subject-pill');
+    pill.textContent=sub.label;
+    pill.style.background=sub.color+'22';
     const rec=await dbGet('canvases', NOTE_ID);
     if(rec && Array.isArray(rec.data?.pages) && rec.data.pages.length){
-      pages  =rec.data.pages;
-      curPage=Math.min(rec.data.curPage||0, pages.length-1);
+      pages=rec.data.pages;
+      curPage=Math.min(Math.max(0, rec.data.curPage|0), pages.length-1);
     } else {
       pages=[null]; curPage=0;
     }
-  }catch(e){ pages=[null]; curPage=0; }
+    loadOk=true;
+  }catch(e){
+    console.warn('Could not open board',e);
+    pages=[null]; curPage=0;
+    setSaveStatus('error');
+    toast('Could not open this board. Your saved notes were not changed.',6000);
+    renderTabs();
+    return;
+  }
   renderTabs();
   restorePage(curPage);
   applySize(parseInt(localStorage.getItem('sc_pen')||'3'));
 }
 
+/* ═════════════════════════════════════
+   SAVE QUEUE
+   All writes go through one queue, so saves never interleave.
+   changeSeq counts edits. A finished save clears isDirty only when no
+   edit happened after it captured the board, so newer work is never
+   reported as saved.
+════════════════════════════════════ */
+let changeSeq=0, saveFailed=false, saveQueue=Promise.resolve(), retryTimer=null;
+
+function enqueue(job){
+  const p=saveQueue.then(job);
+  saveQueue=p.catch(()=>{});
+  return p;
+}
+function requestSave(){ return enqueue(doSave); }
+function saveAll(){ return requestSave(); }
+
 function markDirty(){
+  changeSeq++;
   isDirty=true;
-  setSaveStatus('saving');
+  if(document.getElementById('save-status').dataset.state!=='saving') setSaveStatus('saving');
   clearTimeout(saveTimer);
-  saveTimer=setTimeout(saveAll, 1500);
+  saveTimer=setTimeout(requestSave, 1500);
 }
 
-async function saveAll(){
-  if(!NOTE_ID) return;
-  pages[curPage]=snapDataURL();
+async function doSave(){
+  if(!NOTE_ID || !loadOk) return false;
+  const seqAtStart=changeSeq;                    // read before any await
+  pages[curPage]=snapDataURL();                  // synchronous copy of the live board
+  const snapshot=pages.slice(), pageIndex=curPage;
+  const typedTitle=document.getElementById('board-title').value.slice(0,60);
   try{
-    await dbPut('canvases',{id:NOTE_ID,data:{pages,curPage}});
     const note=await dbGet('notes',NOTE_ID);
-    if(note){
-      note.modified=new Date().toISOString();
-      note.pages=pages.length;
-      await dbPut('notes',note);
-    }
-  }catch(e){ console.warn('Save failed',e); }
-  isDirty=false;
-  setSaveStatus('saved');
+    if(!note) return true;                       // deleted elsewhere: do not recreate it
+    note.title=typedTitle||note.title||'Untitled Note';
+    note.modified=new Date().toISOString();
+    note.pages=snapshot.length;
+    await dbPut('canvases',{id:NOTE_ID,data:{pages:snapshot,curPage:pageIndex}});
+    await dbPut('notes',note);
+  }catch(e){
+    console.warn('Save failed',e);
+    saveFailed=true;
+    setSaveStatus('error');
+    toast("Couldn't save. Storage may be full.",6000);
+    clearTimeout(retryTimer);
+    retryTimer=setTimeout(requestSave,5000);
+    return false;
+  }
+  saveFailed=false;
+  clearTimeout(retryTimer);
+  if(changeSeq===seqAtStart){ isDirty=false; setSaveStatus('saved'); }
+  else setSaveStatus('saving');                  // a newer edit is waiting for its own save
+  return true;
 }
 
-function setSaveStatus(s){
-  const dot=document.getElementById('save-dot');
-  const txt=document.getElementById('save-text');
-  dot.className='zb-save-dot'+(s==='saving'?' saving':'');
-  txt.textContent=s==='saving'?'Saving…':'Saved locally';
+function setSaveStatus(state){
+  const box=document.getElementById('save-status');
+  const text={saving:'Saving…', saved:'Saved', error:'Not saved'}[state] || 'Saved';
+  const tip ={saving:'Saving to this device', saved:'Saved on this device', error:'Not saved. StudyCanvas keeps retrying; leaving the board will ask what to do.'}[state] || '';
+  box.dataset.state=state;
+  box.title=tip;
+  document.getElementById('save-text').textContent=text;
+  document.getElementById('save-icon').textContent=state==='saving'?'…':state==='error'?'!':'✓';
 }
 
 /* snapDataURL — stores ONLY strokes (transparent PNG).
@@ -282,7 +335,8 @@ function restorePage(idx){
   const img=new Image();
   img.onload=()=>{
     dCtx.globalAlpha=1; dCtx.globalCompositeOperation='source-over';
-    dCtx.drawImage(img,0,0,drawCanvas.clientWidth,drawCanvas.clientHeight);
+    // Native CSS size, anchored top-left: a page keeps its scale when the window or the device changes.
+    dCtx.drawImage(img,0,0,img.naturalWidth/devicePixelRatio,img.naturalHeight/devicePixelRatio);
   };
   img.src=url;
 }
@@ -290,24 +344,44 @@ function restorePage(idx){
 /* ═════════════════════════════════════
    UNDO / REDO
 ════════════════════════════════════ */
+/* ═════════════════════════════════════
+   UNDO / REDO  — memory-budgeted
+   Each step is a full device-pixel copy of the board bitmap, so the
+   stored size always matches the screen (any DPR). Undo and redo share one
+   byte budget; the oldest undo steps are dropped first when it is exceeded.
+════════════════════════════════════ */
+const HISTORY_BUDGET_BYTES = 128 * 1024 * 1024;
+let historyBytes = 0;
+
+function clearHistory(){ undoStack=[]; redoStack=[]; historyBytes=0; }
+function snapshotBoard(){ return dCtx.getImageData(0,0,drawCanvas.width,drawCanvas.height); }
+function trimHistory(){
+  while(historyBytes>HISTORY_BUDGET_BYTES && undoStack.length)  historyBytes-=undoStack.shift().data.byteLength;
+  while(historyBytes>HISTORY_BUDGET_BYTES && redoStack.length)  historyBytes-=redoStack.shift().data.byteLength;
+}
 function pushUndo(){
-  const W=Math.round(drawCanvas.clientWidth),H=Math.round(drawCanvas.clientHeight);
-  undoStack.push(dCtx.getImageData(0,0,W,H));
-  if(undoStack.length>50) undoStack.shift();
+  const img=snapshotBoard();
+  undoStack.push(img); historyBytes+=img.data.byteLength;
+  for(const r of redoStack) historyBytes-=r.data.byteLength;   // a new action invalidates redo
   redoStack=[];
+  trimHistory();
 }
 function undo(){
   if(!undoStack.length) return;
-  const W=Math.round(drawCanvas.clientWidth),H=Math.round(drawCanvas.clientHeight);
-  redoStack.push(dCtx.getImageData(0,0,W,H));
-  dCtx.putImageData(undoStack.pop(),0,0);
+  const current=snapshotBoard();
+  const previous=undoStack.pop(); historyBytes-=previous.data.byteLength;
+  redoStack.push(current); historyBytes+=current.data.byteLength;
+  dCtx.putImageData(previous,0,0);
+  trimHistory();
   markDirty();
 }
 function redo(){
   if(!redoStack.length) return;
-  const W=Math.round(drawCanvas.clientWidth),H=Math.round(drawCanvas.clientHeight);
-  undoStack.push(dCtx.getImageData(0,0,W,H));
-  dCtx.putImageData(redoStack.pop(),0,0);
+  const current=snapshotBoard();
+  const next=redoStack.pop(); historyBytes-=next.data.byteLength;
+  undoStack.push(current); historyBytes+=current.data.byteLength;
+  dCtx.putImageData(next,0,0);
+  trimHistory();
   markDirty();
 }
 document.getElementById('btn-undo').addEventListener('click',undo);
@@ -318,16 +392,36 @@ document.getElementById('btn-redo').addEventListener('click',redo);
 ════════════════════════════════════ */
 function renderTabs(){
   const el=document.getElementById('page-tabs');
-  el.innerHTML=pages.map((_,i)=>`
-    <button class="zb-page-tab ${i===curPage?'active':''}" data-idx="${i}">
-      <img class="zb-page-tab__thumb" id="tab-thumb-${i}" src="" loading="lazy" alt="" style="display:${pages[i]?'block':'none'}"/>
-      Page ${i+1}
-      ${pages.length>1
-        ?`<span class="zb-page-tab-del" data-del="${i}" title="Delete page" aria-label="Delete page ${i+1}">×</span>`
-        :''}
-    </button>`).join('');
+  el.replaceChildren();
+  pages.forEach((url,i)=>{
+    const wrap=document.createElement('div');
+    wrap.className='zb-page-tab-wrap';
 
-  // Generate composited thumbnails asynchronously (bg + strokes)
+    const tab=document.createElement('button');
+    tab.type='button';
+    tab.className='zb-page-tab'+(i===curPage?' active':'');
+    tab.setAttribute('aria-current', i===curPage?'page':'false');
+    const thumb=document.createElement('img');
+    thumb.className='zb-page-tab__thumb'; thumb.id='tab-thumb-'+i;
+    thumb.alt=''; thumb.loading='lazy'; thumb.hidden=!url;
+    tab.append(thumb, document.createTextNode(`Page ${i+1}`));
+    tab.addEventListener('click',()=>switchPage(i));
+    wrap.append(tab);
+
+    if(pages.length>1){
+      const del=document.createElement('button');
+      del.type='button';
+      del.className='zb-page-tab-del';
+      del.textContent='×';
+      del.title=`Delete page ${i+1}`;
+      del.setAttribute('aria-label',`Delete page ${i+1}`);
+      del.addEventListener('click',()=>deletePage(i));
+      wrap.append(del);
+    }
+    el.append(wrap);
+  });
+
+  // Thumbnails are composited with the board background.
   pages.forEach((url,i)=>{
     if(!url) return;
     const imgEl=document.getElementById('tab-thumb-'+i);
@@ -342,23 +436,11 @@ function renderTabs(){
     img.onload=()=>{
       octx.drawImage(img,0,0,W,H);
       imgEl.src=off.toDataURL('image/jpeg',0.7);
-      imgEl.style.display='block';
+      imgEl.hidden=false;
     };
     img.src=url;
   });
 
-  el.querySelectorAll('.zb-page-tab').forEach(tab=>{
-    tab.addEventListener('click',e=>{
-      if(e.target.dataset.del!==undefined) return;
-      switchPage(parseInt(tab.dataset.idx));
-    });
-  });
-  el.querySelectorAll('[data-del]').forEach(btn=>{
-    btn.addEventListener('click',e=>{
-      e.stopPropagation();
-      deletePage(parseInt(btn.dataset.del));
-    });
-  });
   const active=el.querySelector('.zb-page-tab.active');
   if(active) active.scrollIntoView({block:'nearest',inline:'center'});
 }
@@ -369,7 +451,7 @@ function switchPage(idx){
   pages[curPage]=snapDataURL();
   curPage=idx;
   dCtx.clearRect(0,0,drawCanvas.clientWidth,drawCanvas.clientHeight);
-  undoStack=[];redoStack=[];
+  clearHistory();
   restorePage(curPage);
   renderTabs();
   saveAll();
@@ -381,7 +463,7 @@ document.getElementById('btn-add-page').addEventListener('click',()=>{
   pages.push(null);
   curPage=pages.length-1;
   dCtx.clearRect(0,0,drawCanvas.clientWidth,drawCanvas.clientHeight);
-  undoStack=[];redoStack=[];
+  clearHistory();
   renderTabs(); saveAll();
   toast('📄 Page '+pages.length+' added');
 });
@@ -393,7 +475,7 @@ function deletePage(idx){
     pages.splice(idx,1);
     curPage=Math.min(curPage,pages.length-1);
     dCtx.clearRect(0,0,drawCanvas.clientWidth,drawCanvas.clientHeight);
-    undoStack=[];redoStack=[];
+    clearHistory();
     restorePage(curPage);
     renderTabs(); saveAll();
     toast('Page deleted');
@@ -577,6 +659,9 @@ function onMove(e){
   if(SHAPE_TOOLS.has(tool)){
     tCtx.clearRect(0,0,tempCanvas.clientWidth,tempCanvas.clientHeight);
     applyCtx(tCtx); drawShape(tCtx,sx,sy,pos.x,pos.y); resetCtx(tCtx);
+  } else if(tool==='highlighter'){
+    tCtx.clearRect(0,0,tempCanvas.clientWidth,tempCanvas.clientHeight);
+    applyCtx(tCtx); drawSmooth(tCtx,points); resetCtx(tCtx);
   } else {
     applyCtx(dCtx); drawSmooth(dCtx,points);
   }
@@ -594,6 +679,9 @@ function onUp(e){
   if(SHAPE_TOOLS.has(tool)){
     applyCtx(dCtx); drawShape(dCtx,sx,sy,pos.x,pos.y);
     tCtx.clearRect(0,0,tempCanvas.clientWidth,tempCanvas.clientHeight);
+  } else if(tool==='highlighter'){
+    tCtx.clearRect(0,0,tempCanvas.clientWidth,tempCanvas.clientHeight);
+    applyCtx(dCtx); drawSmooth(dCtx,points);
   } else {
     applyCtx(dCtx); drawSmooth(dCtx,points);
   }
@@ -602,13 +690,17 @@ function onUp(e){
 }
 
 // Attach to draw-canvas (inside canvas-inner so coordinates are in canvas space)
-drawCanvas.addEventListener('pointerdown', onDown);
-drawCanvas.addEventListener('pointermove', onMove);
-drawCanvas.addEventListener('pointerup',   onUp);
-drawCanvas.addEventListener('pointerleave',onUp);
+// Finger input is handled by the touch listeners below. Pointer listeners skip it so one touch
+// stroke is not started, recorded and ended twice (that doubled every undo entry).
+const notTouch = fn => e => { if(e.pointerType!=='touch') fn(e); };
+drawCanvas.addEventListener('pointerdown', notTouch(onDown));
+drawCanvas.addEventListener('pointermove', notTouch(onMove));
+drawCanvas.addEventListener('pointerup',   notTouch(onUp));
+drawCanvas.addEventListener('pointerleave',notTouch(onUp));
 drawCanvas.addEventListener('touchstart',  onDown, {passive:false});
 drawCanvas.addEventListener('touchmove',   onMove, {passive:false});
 drawCanvas.addEventListener('touchend',    onUp,   {passive:false});
+drawCanvas.addEventListener('touchcancel', onUp,   {passive:false});   // browser took the gesture
 
 /* ═════════════════════════════════════
    TEXT TOOL
@@ -766,44 +858,43 @@ document.getElementById('btn-clear').addEventListener('click',()=>{
 /* ═════════════════════════════════════
    PDF EXPORT
 ════════════════════════════════════ */
-document.getElementById('btn-export-pdf').addEventListener('click',async()=>{
+document.getElementById('btn-export-pdf').addEventListener('click',exportPdf);
+
+async function exportPdf(){
   if(selActive) commitSelection();
-  // Save current page strokes first (transparent PNG)
-  pages[curPage]=snapDataURL();
-  await saveAll();
-  toast('📄 Generating PDF…',4000);
-
-  if(!window.jspdf){
-    await new Promise((res,rej)=>{
-      const s=document.createElement('script');
-      s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-      s.onload=res; s.onerror=rej;
-      document.head.appendChild(s);
-    });
-  }
-
-  const {jsPDF}=window.jspdf;
-  const W=drawCanvas.clientWidth, H=drawCanvas.clientHeight;
-  const orient=W>=H?'landscape':'portrait';
-  const pdf=new jsPDF({orientation:orient,unit:'px',format:[W,H],compress:true});
-
-  // For each page, render a composited (bg + strokes) image for PDF
-  for(let i=0;i<pages.length;i++){
-    if(i>0) pdf.addPage([W,H],orient);
-    // Fill background
-    pdf.setFillColor(boardDark?'#1a1d27':'#ffffff');
-    pdf.rect(0,0,W,H,'F');
-    // Composite strokes over background into JPEG for PDF
-    if(pages[i]){
-      const composite = await compositePageForExport(pages[i], W, H);
-      pdf.addImage(composite,'JPEG',0,0,W,H,undefined,'FAST');
+  if(!loadOk){ toast('Open a board before exporting.',3000); return; }
+  const btn=document.getElementById('btn-export-pdf');
+  btn.disabled=true;
+  try{
+    pages[curPage]=snapDataURL();
+    const W=drawCanvas.clientWidth, H=drawCanvas.clientHeight;
+    const DW=Math.round(W*devicePixelRatio), DH=Math.round(H*devicePixelRatio);
+    toast('Preparing PDF…',4000);
+    const images=[];
+    for(const url of pages){
+      const jpeg=url ? await compositePageForExport(url,W,H) : blankPageJpeg(W,H);
+      images.push({jpeg:StudyCanvasPDF.dataURLToBytes(jpeg), width:DW, height:DH});
     }
+    const title=document.getElementById('board-title').value.trim()||'StudyCanvas board';
+    const bytes=StudyCanvasPDF.build({title, width:W, height:H, images});
+    StudyCanvasPDF.download(bytes, StudyCanvasPDF.fileName(title));
+    toast(`PDF saved · ${pages.length} page${pages.length>1?'s':''}`);
+  }catch(e){
+    console.warn('PDF export failed',e);
+    toast('PDF export failed. Please try again.',5000);
+  }finally{
+    btn.disabled=false;
   }
+}
 
-  const title=document.getElementById('board-title').value.trim()||'board';
-  pdf.save(`${title}.pdf`);
-  toast(`✅ PDF saved — ${pages.length} page${pages.length>1?'s':''}`);
-});
+function blankPageJpeg(W,H){
+  const off=document.createElement('canvas');
+  off.width=Math.round(W*devicePixelRatio); off.height=Math.round(H*devicePixelRatio);
+  const octx=off.getContext('2d');
+  octx.fillStyle=boardDark?'#1a1d27':'#ffffff';
+  octx.fillRect(0,0,off.width,off.height);
+  return off.toDataURL('image/jpeg',0.8);
+}
 
 /* Composite a stored transparent-PNG page with board background → JPEG string for PDF */
 function compositePageForExport(pngDataURL, W, H){
@@ -816,7 +907,7 @@ function compositePageForExport(pngDataURL, W, H){
     octx.fillStyle=boardDark?'#1a1d27':'#ffffff';
     octx.fillRect(0,0,W,H);
     const img=new Image();
-    img.onload=()=>{ octx.drawImage(img,0,0,W,H); res(off.toDataURL('image/jpeg',0.8)); };
+    img.onload=()=>{ octx.drawImage(img,0,0,img.naturalWidth/devicePixelRatio,img.naturalHeight/devicePixelRatio); res(off.toDataURL('image/jpeg',0.8)); };
     img.onerror=()=>res(off.toDataURL('image/jpeg',0.8));
     img.src=pngDataURL;
   });
@@ -849,19 +940,48 @@ document.addEventListener('keydown',e=>{
 /* ═════════════════════════════════════
    BACK / TITLE
 ════════════════════════════════════ */
-document.getElementById('btn-back').addEventListener('click',async()=>{
-  if(selActive) commitSelection();
-  if(isDirty) await saveAll();
-  window.location.href='notes.html';
+/* ═════════════════════════════════════
+   BACK — never leaves with unsaved work without asking
+════════════════════════════════════ */
+let leaving=false;
+document.getElementById('btn-back').addEventListener('click',()=>leaveBoard());
+
+async function leaveBoard(){
+  if(leaving) return;
+  leaving=true;
+  try{
+    if(selActive) commitSelection();
+    if(!isDirty && !saveFailed){ goToNotes(); return; }
+    clearTimeout(saveTimer);
+    setSaveStatus('saving');
+    for(let i=0;i<3;i++){
+      if(await requestSave()){ goToNotes(); return; }
+      await new Promise(r=>setTimeout(r,400*(i+1)));
+    }
+    openLeaveDialog();
+  }finally{
+    leaving=false;
+  }
+}
+function goToNotes(){ window.location.href='notes.html'; }
+function openLeaveDialog(){
+  document.getElementById('zb-leave').classList.add('open');
+  document.getElementById('leave-retry').focus();
+}
+function closeLeaveDialog(){ document.getElementById('zb-leave').classList.remove('open'); }
+document.getElementById('leave-retry').addEventListener('click',()=>{ closeLeaveDialog(); leaveBoard(); });
+document.getElementById('leave-stay').addEventListener('click',()=>closeLeaveDialog());
+document.getElementById('leave-discard').addEventListener('click',()=>{
+  // Explicit choice: edits made since the last successful save are dropped.
+  isDirty=false; saveFailed=false;
+  clearTimeout(retryTimer); clearTimeout(saveTimer);
+  goToNotes();
 });
 
-document.getElementById('board-title').addEventListener('input',async function(){
-  try{
-    const note=await dbGet('notes',NOTE_ID);
-    if(note){ note.title=this.value; note.modified=new Date().toISOString(); await dbPut('notes',note); }
-  }catch(e){}
-  markDirty();
-});
+/* ═════════════════════════════════════
+   BOARD TITLE — saved through the same queue as strokes
+════════════════════════════════════ */
+document.getElementById('board-title').addEventListener('input',()=>markDirty());
 
 /* ═════════════════════════════════════
    CONFIRM MODAL
@@ -897,24 +1017,34 @@ function toast(msg,dur=2400){
    AUTO-SAVE ON HIDE / UNLOAD
 ════════════════════════════════════ */
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden'&&isDirty) saveAll();
+  if(document.visibilityState==='hidden' && isDirty) requestSave();
 });
-window.addEventListener('beforeunload',()=>{ if(isDirty) saveAll(); });
+window.addEventListener('beforeunload',e=>{
+  if(!NOTE_ID || !loadOk) return;
+  if(isDirty || saveFailed) requestSave();
+  if(saveFailed){ e.preventDefault(); e.returnValue=''; }   // browser asks before leaving
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape') return;
+  if(document.getElementById('zb-leave').classList.contains('open')){ closeLeaveDialog(); return; }
+  if(document.getElementById('zb-confirm').classList.contains('open')) document.getElementById('conf-cancel').click();
+});
 
 /* ═════════════════════════════════════
    INIT
 ════════════════════════════════════ */
 async function init(){
   await openDB();
-  // Set board background explicitly on start (light by default)
-  canvasOuter.style.background = boardDark ? '#1a1d27' : '#ffffff';
+  canvasOuter.style.background=boardDark?'#1a1d27':'#ffffff';
   resize();
   await loadNote();
-  applySize(parseInt(localStorage.getItem('sc_pen')||'3'));
   setColor('#0f172a');
   applyZoom();
   updateSzSlider();
-  toast('📒 Board ready  ·  V P H E T L A R C = tools  ·  Ctrl+scroll = zoom  ·  [ ] = pages',4500);
+  if(loadOk && !localStorage.getItem('sc_hint_seen')){
+    localStorage.setItem('sc_hint_seen','1');
+    toast('Tools: V P H E T L A R C · Zoom: Ctrl+scroll · Pages: [ ]',4500);
+  }
 }
 
 init().catch(console.error);

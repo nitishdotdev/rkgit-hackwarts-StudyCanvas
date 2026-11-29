@@ -14,8 +14,8 @@ html,body{width:100%;height:100%;overflow:hidden;-webkit-font-smoothing:antialia
   --tb-muted:   #64748b;
   --tb-hover:   #f1f5f9;
   --tb-active:  rgba(14,165,233,.1);
-  --accent:     #0ea5e9;
-  --danger:     #ef4444;
+  --accent:     #0369a1;
+  --danger:     #b91c1c;
   --success:    #22c55e;
   --pgbar-bg:   #f8fafc;
   --panel-bg:   #ffffff;
@@ -50,7 +50,6 @@ body{
   box-shadow:0 1px 4px rgba(0,0,0,.06);
 }
 .zb-topbar__left {display:flex;align-items:center;gap:8px;flex:1;min-width:0}
-.zb-topbar__centre{flex:1;display:flex;justify-content:center;align-items:center}
 .zb-topbar__right {display:flex;align-items:center;gap:3px;flex-shrink:0}
 
 .zb-note-info{display:flex;flex-direction:column;gap:1px;min-width:0}
@@ -66,21 +65,25 @@ body{
 .zb-subject-pill{
   font-size:10px;font-weight:700;letter-spacing:.06em;
   padding:1px 8px;border-radius:50px;
-  background:rgba(14,165,233,.12);color:var(--accent);
+  background:rgba(14,165,233,.12);color:var(--tb-text);
   text-transform:uppercase;white-space:nowrap;margin-left:6px;
 }
 
-/* Save status */
+/* Save status — state is carried by a glyph and text, not colour alone */
+.zb-note-meta{display:flex;align-items:center;gap:8px;min-width:0}
 .zb-save-status{
-  display:flex;align-items:center;gap:6px;
-  font-size:12px;font-weight:600;color:var(--tb-muted);
+  display:inline-flex;align-items:center;gap:5px;flex-shrink:0;
+  font-size:12px;font-weight:600;color:var(--tb-muted);white-space:nowrap;
 }
-.zb-save-dot{
-  width:8px;height:8px;border-radius:50%;
-  background:var(--success);flex-shrink:0;transition:background .3s;
+.zb-save-icon{
+  display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;
+  font-size:10px;font-weight:800;line-height:1;color:#fff;background:#15803d;
 }
-.zb-save-dot.saving{background:#f59e0b;animation:blink 1s infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.zb-save-status[data-state="saving"] .zb-save-icon{background:#b45309;animation:blink 1s infinite}
+.zb-save-status[data-state="error"]{color:#b91c1c}
+.zb-save-status[data-state="error"] .zb-save-icon{background:#b91c1c}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+@media (prefers-reduced-motion: reduce){ .zb-save-status[data-state="saving"] .zb-save-icon{animation:none} }
 
 /* Toolbar buttons */
 .zb-tb-btn{
@@ -248,7 +251,7 @@ body{
 
 /* ════════════════════════════
    CANVAS AREA  — ZOOM STRUCTURE
-   
+
    .zb-canvas-wrap   → full available space, overflow hidden, clip
    .zb-canvas-outer  → same size, overflow hidden (clip zoomed canvas)
    .zb-canvas-inner  → CSS transform: scale(zoom) applied here
@@ -350,6 +353,17 @@ body{
 }
 .zb-page-tab-del:hover{background:rgba(239,68,68,.15);color:var(--danger)}
 
+.zb-clear-page{
+  display:flex;align-items:center;gap:5px;
+  height:32px;padding:0 10px;margin-left:8px;
+  border:none;background:none;border-radius:10px;
+  color:var(--tb-muted);font-size:12px;font-weight:700;
+  cursor:pointer;flex-shrink:0;
+  transition:background .12s,color .12s;
+}
+.zb-clear-page svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.zb-clear-page:hover{background:rgba(239,68,68,.1);color:var(--danger)}
+.zb-page-tab-wrap{display:inline-flex;align-items:center;gap:2px;flex-shrink:0}
 .zb-add-page{
   display:flex;align-items:center;gap:5px;
   height:32px;padding:0 12px;
@@ -407,7 +421,7 @@ body{
   font-size:13px;font-weight:600;
   padding:9px 18px;border-radius:50px;
   opacity:0;pointer-events:none;z-index:400;
-  transition:opacity .22s,transform .22s;white-space:nowrap;
+  transition:opacity .22s,transform .22s;white-space:normal;max-width:calc(100vw - 32px);text-align:center;
   box-shadow:0 4px 16px rgba(0,0,0,.15);
 }
 .zb-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -416,6 +430,16 @@ body{
    MOBILE
 ════════════════════════════ */
 @media(max-width:600px){
+  /* Phones: the top bar scrolls sideways; Export PDF stays pinned at the right edge. */
+  .zb-topbar{overflow-x:auto;scrollbar-width:none;padding-right:0}   /* no gap for scrolled content to show past the pinned PDF button */
+  .zb-topbar::-webkit-scrollbar{display:none}
+  .zb-topbar__left{flex:0 0 auto;min-width:0}   /* sized to its content so the status never runs under Undo */
+  .zb-title{max-width:150px}
+  .zb-topbar__right{display:contents}   /* children scroll with the bar, so the sticky PDF button can pin to its edge */
+  #btn-export-pdf{position:sticky;right:0;z-index:2;flex-shrink:0;margin-left:4px;box-shadow:-6px 0 8px -6px rgba(0,0,0,.25)}
+  #btn-export-pdf span{display:inline}
+  .zb-clear-page span,.zb-add-page span{display:none}
+  .zb-clear-page{margin-left:4px}
   .zb-sidebar{
     position:fixed;bottom:var(--pagebar-h);left:0;right:0;
     width:100%;height:52px;min-width:unset;
@@ -427,4 +451,26 @@ body{
   .zb-tool-sep{width:1px;height:28px;margin:0 2px}
   .zb-cpanel{bottom:calc(var(--pagebar-h) + 56px);left:8px}
   :root{--sidebar-w:0px}
+}
+
+/* ── Modal additions ── */
+.zb-btn-primary{
+  flex:1;height:40px;border:none;border-radius:10px;cursor:pointer;
+  background:var(--accent);color:#fff;font-size:13px;font-weight:700;
+}
+.zb-btn-primary:hover{opacity:.9}
+.zb-modal-btns--stack{flex-direction:column}
+.zb-modal-btns--stack > button{width:100%}
+
+/* ── Keyboard focus: visible on every control ── */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.zb-title:focus-visible{outline-offset:0}
+
+/* ── Touch targets on touch screens ── */
+@media (pointer:coarse){
+  .zb-tool{min-height:44px;min-width:44px}
+  .zb-tb-btn{min-width:40px;height:40px}
+  .zb-zoom-pct{height:40px}
+  .zb-page-tab{height:40px}
+  .zb-page-tab-del{width:32px;height:32px}
 }

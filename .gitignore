@@ -1,0 +1,6 @@
+/tests/out/
+/tests/shots/
+/tests/*_results.json
+/tests/a11y_perf.json
+/tests/repro_original.json
+/tests/__pycache__/
