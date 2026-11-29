@@ -1,5 +1,6 @@
 """Static checks: metadata, canonical, robots, sitemap, JSON-LD, headers, analytics scope, asset presence."""
 import json, re, pathlib, xml.dom.minidom, sys
+from html import unescape
 import pathlib as _p
 HERE = _p.Path(__file__).resolve().parent
 F = pathlib.Path(__file__).resolve().parents[1]
@@ -18,25 +19,56 @@ notfound = (F/"404.html").read_text(encoding="utf-8")
 # Google Search Console verification tag preserved exactly
 check("gsc verification tag preserved", 'name="google-site-verification" content="56XIlLfXD0IZ2FJd1B_2Cgu5cxth95HndgFNBCx83YY"' in idx)
 title = re.search(r"<title>(.*?)</title>", idx).group(1)
-desc = re.search(r'<meta name="description" content="([^"]*)"', idx).group(1)
 check("landing title length 30-60", 30 <= len(title) <= 60, len(title))
-check("landing description length 120-160", 120 <= len(desc) <= 160, len(desc))
-check("landing canonical absolute", re.search(r'rel="canonical" href="(https://[^"]+)"', idx) is not None)
-check("landing og:image absolute and 1200x630", f'property="og:image" content="{SITE}/og-image.png"' in idx and 'og:image:width" content="1200"' in idx)
-check("landing twitter card summary_large_image", 'name="twitter:card" content="summary_large_image"' in idx)
+public_pages = {f"{SITE}/": idx, f"{SITE}/privacy.html": priv}
+descriptions = []
+for url, source in public_pages.items():
+    head = source.split("</head>")[0]
+    titles = re.findall(r"<title>(.*?)</title>", head)
+    desc = re.findall(r'<meta name="description" content="([^"]*)"', head)
+    descriptions.extend(desc)
+    check(f"{url}: one description of 120–160 characters", len(desc) == 1 and 120 <= len(unescape(desc[0])) <= 160)
+    check(f"{url}: one title and matching social titles", len(titles) == 1 and all(
+        re.findall(rf'<meta {attribute} content="([^"]*)"', head) == titles
+        for attribute in ('property="og:title"', 'name="twitter:title"')))
+    check(f"{url}: matching social descriptions", len(desc) == 1 and all(
+        re.findall(rf'<meta {attribute} content="([^"]*)"', head) == desc
+        for attribute in ('property="og:description"', 'name="twitter:description"')))
+    check(f"{url}: one canonical and matching og:url", all(
+        re.findall(pattern, head) == [url]
+        for pattern in (r'<link rel="canonical" href="([^"]*)"', r'<meta property="og:url" content="([^"]*)"')))
+    check(f"{url}: absolute social images and large image card", all(tag in head for tag in (
+        f'property="og:image" content="{SITE}/og-image.png"', f'name="twitter:image" content="{SITE}/og-image.png"',
+        'property="og:image:width" content="1200"', 'property="og:image:height" content="630"',
+        'name="twitter:card" content="summary_large_image"')))
+check("public descriptions are unique", len(set(descriptions)) == len(public_pages))
 check("landing robots index,follow", 'name="robots" content="index, follow' in idx)
 check("app pages noindex meta", all('name="robots" content="noindex, nofollow"' in s for s in (notes, canvas)))
 check("404 page noindex", 'name="robots" content="noindex, nofollow"' in notfound)
+check("404 page has one description", notfound.split("</head>")[0].count('name="description"') == 1)
 check("privacy indexable", 'name="robots" content="index, follow"' in priv)
 
 ld = json.loads(re.search(r'<script type="application/ld\+json">\n(.*?)\n  </script>', idx, re.S).group(1))
-types = [g["@type"] for g in ld["@graph"]]
-check("JSON-LD parses with WebSite/WebPage/SoftwareApplication/FAQPage", set(types) == {"WebSite","WebPage","SoftwareApplication","FAQPage"}, types)
-sa = next(g for g in ld["@graph"] if g["@type"]=="SoftwareApplication")
-check("SoftwareApplication has no offers/rating/review (nothing unverified)", not any(k in sa for k in ("offers","aggregateRating","review","isAccessibleForFree")))
-faq = next(g for g in ld["@graph"] if g["@type"]=="FAQPage")
-visible_q = re.findall(r'<summary>(.*?)</summary>', idx)
-check("FAQ schema questions match visible questions", [q["name"] for q in faq["mainEntity"]] == [html for html in [__import__("html").unescape(x) for x in visible_q]], "")
+graph = {node["@type"]: node for node in ld["@graph"]}
+check("homepage JSON-LD includes site, page, web app, creator and FAQ", set(graph) == {
+    "WebSite", "WebPage", "WebApplication", "Organization", "FAQPage"}, list(graph))
+app = graph["WebApplication"]
+team = graph["Organization"]
+check("app schema has no unverified pricing or ratings", not any(k in app for k in ("offers", "aggregateRating", "review", "isAccessibleForFree")))
+check("creator references match the visible credit", team["name"] in idx.split("<footer")[1]
+      and app["creator"]["@id"] == graph["WebSite"]["creator"]["@id"] == team["@id"])
+faq = graph["FAQPage"]
+visible_faq = re.findall(r'<summary>(.*?)</summary>\s*<p>(.*?)</p>', idx, re.S)
+check("FAQ schema questions and answers match visible content", [
+    (q["name"], q["acceptedAnswer"]["text"]) for q in faq["mainEntity"]
+] == [(unescape(question), unescape(answer)) for question, answer in visible_faq])
+check("homepage graph describes the canonical page", graph["WebPage"]["url"] == f"{SITE}/"
+      and graph["WebPage"]["hasPart"]["@id"] == faq["@id"] == f"{SITE}/#faq"
+      and graph["WebPage"]["about"]["@id"] == app["@id"])
+privacy_ld = json.loads(re.search(r'<script type="application/ld\+json">\n(.*?)\n  </script>', priv, re.S).group(1))
+check("privacy JSON-LD describes the canonical page on the same site", privacy_ld["@type"] == "WebPage"
+      and privacy_ld["url"] == f"{SITE}/privacy.html" and privacy_ld["description"] == descriptions[-1]
+      and privacy_ld["isPartOf"]["@id"] == graph["WebSite"]["@id"])
 
 # Analytics only on public pages, once each
 check("analytics on landing (once)", idx.count("/_vercel/insights/script.js")==1)
@@ -63,7 +95,7 @@ check("robots: default crawl access and training-only exclusions", rules == [
 check("robots points to sitemap", f"Sitemap: {SITE}/sitemap.xml" in robots)
 dom = xml.dom.minidom.parse(str(F/"sitemap.xml"))
 locs = [n.firstChild.data for n in dom.getElementsByTagName("loc")]
-check("sitemap: well-formed, absolute, public pages only", locs and all(l.startswith(SITE) for l in locs) and not any(("/notes" in l or "/canvas" in l) for l in locs), locs)
+check("sitemap: exactly the two canonical public pages", sorted(locs) == sorted(public_pages), locs)
 
 # manifest and icons
 man = json.loads((F/"site.webmanifest").read_text())
